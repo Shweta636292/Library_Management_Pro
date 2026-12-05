@@ -1,9 +1,9 @@
-
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
   Search, BookOpen, Plus, Pencil, Trash2, X,
-  RefreshCw, Library, Filter, Eye, BookMarked
+  RefreshCw, Library, Filter, Eye, BookMarked,
+  ArrowUpAZ
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import "./Books.css";
@@ -13,15 +13,13 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 function Books() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
-const [selectedCategory, setSelectedCategory] = useState("All");
-const [availability, setAvailability] = useState("All");
-const [sortOrder, setSortOrder] = useState("default");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [availability, setAvailability] = useState("All");
+  const [sortOrder, setSortOrder] = useState("default");
 
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
   const [selectedBook, setSelectedBook] = useState(null);
   const [editingBook, setEditingBook] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -75,18 +73,30 @@ const [sortOrder, setSortOrder] = useState("default");
     ...new Set(books.map(book => book.category).filter(Boolean))
   ];
 
-  const filteredBooks = books.filter(book => {
-    const query = search.toLowerCase();
+  const filteredBooks = useMemo(() => {
+    return books
+      .filter((book) => {
+        const searchMatch =
+          book.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          book.author?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesSearch =
-      book.title?.toLowerCase().includes(query) ||
-      book.author?.toLowerCase().includes(query);
+        const categoryMatch =
+          selectedCategory === "All" ||
+          book.category === selectedCategory;
 
-    const matchesCategory =
-      category === "All" || book.category === category;
+        const availabilityMatch =
+          availability === "All" ||
+          (availability === "Available" && book.quantity > 0) ||
+          (availability === "Unavailable" && book.quantity === 0);
 
-    return matchesSearch && matchesCategory;
-  });
+        return searchMatch && categoryMatch && availabilityMatch;
+      })
+      .sort((a, b) => {
+        if (sortOrder === "az") return a.title.localeCompare(b.title);
+        if (sortOrder === "za") return b.title.localeCompare(a.title);
+        return 0;
+      });
+  }, [books, searchTerm, selectedCategory, availability, sortOrder]);
 
   const handleEdit = async (event) => {
     event.preventDefault();
@@ -134,7 +144,6 @@ const [sortOrder, setSortOrder] = useState("default");
       setDeletingId(null);
     }
   };
-  
 
   return (
     <div className="books-page">
@@ -149,7 +158,7 @@ const [sortOrder, setSortOrder] = useState("default");
 
         <button
           className="add-book-btn"
-          onClick={() => navigate("/add-book")}
+          onClick={() => navigate("/books/add")}
         >
           <Plus size={19} /> Add New Book
         </button>
@@ -166,8 +175,8 @@ const [sortOrder, setSortOrder] = useState("default");
         <div className="books-search">
           <Search size={19}/>
           <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
             placeholder="Search by book title or author..."
           />
         </div>
@@ -175,12 +184,36 @@ const [sortOrder, setSortOrder] = useState("default");
         <div className="books-filter">
           <Filter size={17}/>
           <select
-            value={category}
-            onChange={e => setCategory(e.target.value)}
+            value={selectedCategory}
+            onChange={e => setSelectedCategory(e.target.value)}
           >
             {categories.map(item => (
               <option key={item} value={item}>{item}</option>
             ))}
+          </select>
+        </div>
+
+        <div className="books-filter">
+          <Filter size={17}/>
+          <select
+            value={availability}
+            onChange={e => setAvailability(e.target.value)}
+          >
+            <option value="All">All</option>
+            <option value="Available">Available</option>
+            <option value="Unavailable">Unavailable</option>
+          </select>
+        </div>
+
+        <div className="books-filter">
+          <ArrowUpAZ size={17}/>
+          <select
+            value={sortOrder}
+            onChange={e => setSortOrder(e.target.value)}
+          >
+            <option value="default">Default</option>
+            <option value="az">Title A-Z</option>
+            <option value="za">Title Z-A</option>
           </select>
         </div>
 
@@ -217,14 +250,14 @@ const [sortOrder, setSortOrder] = useState("default");
       ) : filteredBooks.length === 0 ? (
         <div className="books-state">
           <BookOpen size={48}/>
-          <h3>{search ? "No matching books found" : "Your shelf is waiting!"}</h3>
+          <h3>{searchTerm ? "No matching books found" : "Your shelf is waiting!"}</h3>
           <p>
-            {search
+            {searchTerm
               ? "Try another title or author."
               : "Add your first book to start your collection."}
           </p>
-          {!search && (
-            <button onClick={() => navigate("/add-book")}>
+          {!searchTerm && (
+            <button onClick={() => navigate("/books/add")}>
               <Plus size={17}/> Add your first book
             </button>
           )}
@@ -390,26 +423,4 @@ const [sortOrder, setSortOrder] = useState("default");
     </div>
   );
 }
-const filteredBooks = books
-  .filter((book) => {
-    const searchMatch =
-      book.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      book.author?.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const categoryMatch =
-      selectedCategory === "All" ||
-      book.category === selectedCategory;
-
-    const availabilityMatch =
-      availability === "All" ||
-      (availability === "Available" && book.quantity > 0) ||
-      (availability === "Unavailable" && book.quantity === 0);
-
-    return searchMatch && categoryMatch && availabilityMatch;
-  })
-  .sort((a, b) => {
-    if (sortOrder === "az") return a.title.localeCompare(b.title);
-    if (sortOrder === "za") return b.title.localeCompare(a.title);
-    return 0;
-  });
 export default Books;

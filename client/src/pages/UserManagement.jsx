@@ -4,7 +4,6 @@ import axios from "axios";
 import {
   Users,
   Search,
-  UserRound,
   Mail,
   ShieldCheck,
   RefreshCw,

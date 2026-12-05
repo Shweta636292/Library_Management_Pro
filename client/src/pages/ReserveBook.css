@@ -1,0 +1,202 @@
+.reserve-books-page {
+  min-height: 100vh;
+  padding: 35px;
+  background: #f8f7fc;
+  color: #302942;
+}
+
+.reserve-books-header {
+  margin-bottom: 28px;
+}
+
+.reserve-books-header span {
+  color: #8b6bc0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.reserve-books-header h1 {
+  margin: 10px 0;
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reserve-books-header p {
+  color: #777287;
+}
+
+.reserve-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 600px;
+  padding: 14px 18px;
+  margin-bottom: 28px;
+  background: white;
+  border: 1px solid #eee8f7;
+  border-radius: 12px;
+}
+
+.reserve-search svg {
+  color: #8b6bc0;
+}
+
+.reserve-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  background: transparent;
+}
+
+.reserve-books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 22px;
+}
+
+.reserve-book-card {
+  overflow: hidden;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 4px 18px #3029420d;
+}
+
+.reserve-book-image {
+  height: 190px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #eee8f8;
+  color: #8b6bc0;
+  overflow: hidden;
+  position: relative;
+}
+
+.reserve-book-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.unavailable-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #ff6b6b;
+  color: white;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.reserve-book-info {
+  padding: 20px;
+}
+
+.reserve-book-category {
+  color: #8b6bc0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.reserve-book-info h3 {
+  margin: 10px 0 5px;
+  font-size: 18px;
+}
+
+.reserve-book-info p {
+  color: #777287;
+  font-size: 13px;
+}
+
+.reserve-availability {
+  margin: 15px 0;
+  color: #a66b13;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reserve-book-button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #8164ce, #5d65c4);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.reserve-book-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 13px rgba(101, 91, 190, 0.3);
+}
+
+.reserve-book-button:disabled {
+  background: #c8c3d1;
+  cursor: not-allowed;
+}
+
+.reserve-success,
+.reserve-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 20px;
+  border-radius: 9px;
+}
+
+.reserve-success {
+  color: #267449;
+  background: #e4f6eb;
+}
+
+.reserve-error {
+  color: #a32d2d;
+  background: #ffe8e8;
+}
+
+.reserve-loading,
+.reserve-no-books {
+  padding: 50px 20px;
+  text-align: center;
+  color: #777287;
+}
+
+.reserve-no-books svg {
+  color: #8b6bc0;
+  margin-bottom: 15px;
+}
+
+.reserve-no-books h2 {
+  color: #302942;
+  margin-bottom: 8px;
+}
+
+.clear-search {
+  margin-top: 15px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #7955bd;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .reserve-books-page {
+    padding: 20px;
+  }
+}

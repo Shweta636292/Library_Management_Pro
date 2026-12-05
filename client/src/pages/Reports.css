@@ -88,6 +88,16 @@
   background: #fff1d8;
 }
 
+.report-icon.red {
+  color: #dc7d91;
+  background: #fff0f1;
+}
+
+.report-icon.green {
+  color: #26804d;
+  background: #e2f7e9;
+}
+
 .report-card p {
   margin: 0 0 7px;
   color: #777287;
@@ -160,6 +170,34 @@
 
 .borrowed-dot {
   background: #e8a0bd;
+}
+
+.reports-fine-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+}
+
+.fine-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: #faf9fd;
+  border-radius: 12px;
+  border: 1px solid #eee8f8;
+}
+
+.fine-stat-label {
+  color: #777287;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fine-stat-value {
+  color: #302942;
+  font-size: 22px;
+  font-weight: 700;
 }
 
 .reports-loading,

@@ -1,12 +1,11 @@
-
-const Reservation = require("../models/Reservation");
-const Book = require("../models/Book");
+const Reservation = require("../models/reservation");
+const Book = require("../models/book");
 
 // 1. Create a reservation
 exports.createReservation = async (req, res) => {
   try {
     const { bookId } = req.body;
-    const userId = req.user.id || req.user._id;
+    const userId = req.user.userId;
 
     if (!bookId) {
       return res.status(400).json({
@@ -68,7 +67,7 @@ exports.createReservation = async (req, res) => {
 // 2. Get logged-in user's reservations
 exports.getMyReservations = async (req, res) => {
   try {
-    const userId = req.user.id || req.user._id;
+    const userId = req.user.userId;
 
     const reservations = await Reservation.find({
       user: userId,
@@ -91,7 +90,7 @@ exports.getMyReservations = async (req, res) => {
 // 3. Cancel a reservation
 exports.cancelReservation = async (req, res) => {
   try {
-    const userId = req.user.id || req.user._id;
+    const userId = req.user.userId;
     const { reservationId } = req.params;
 
     const reservation = await Reservation.findOne({

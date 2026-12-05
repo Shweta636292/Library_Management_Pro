@@ -146,9 +146,42 @@ const getUnpaidFines = async (req, res) => {
     }
 };
 
+// Get current user's fines
+const getMyFines = async (req, res) => {
+    try {
+        const userId = req.user.userId;
+
+        const fines = await Fine.find({ user: userId })
+            .populate("borrow")
+            .sort({ createdAt: -1 });
+
+        const unpaidFines = fines.filter(f => f.status === "unpaid");
+        const paidFines = fines.filter(f => f.status === "paid");
+
+        const totalUnpaidAmount = unpaidFines.reduce(
+            (total, fine) => total + fine.amount,
+            0
+        );
+
+        res.status(200).json({
+            count: fines.length,
+            unpaidCount: unpaidFines.length,
+            paidCount: paidFines.length,
+            totalUnpaidAmount,
+            fines
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
 module.exports = {
     payFine,
     generateFines,
     getAllFines,
-    getUnpaidFines
+    getUnpaidFines,
+    getMyFines
 };

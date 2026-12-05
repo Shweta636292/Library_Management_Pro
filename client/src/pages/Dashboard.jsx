@@ -1,12 +1,9 @@
-
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
   LayoutDashboard,
-  Users,
-  Repeat,
   Wallet,
   ChartColumn,
   Settings,
@@ -23,16 +20,19 @@ import {
   LogOut,
   Menu,
   X,
+  BookMarked,
+  Repeat,
 } from "lucide-react";
 import "./Dashboard.css";
 
-const API = "http://localhost:3000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 function Dashboard() {
   const navigate = useNavigate();
 
   const [books, setBooks] = useState([]);
   const [borrowedBooks, setBorrowedBooks] = useState([]);
+  const [stats, setStats] = useState(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,7 +46,7 @@ function Dashboard() {
     }
   }, []);
 
-  // Load books and borrowing history independently
+  // Load dashboard data
   useEffect(() => {
     const loadDashboard = async () => {
       const token = localStorage.getItem("token");
@@ -59,72 +59,75 @@ function Dashboard() {
       setLoading(true);
       setError("");
 
-      // Fetch books
       try {
-        const bookResponse = await axios.get(`${API}/books`);
-        const bookData = bookResponse.data;
-
-        setBooks(
-          Array.isArray(bookData)
-            ? bookData
-            : bookData.books || []
-        );
-      } catch (err) {
-        console.error("Books loading error:", err);
-        setError(
-          err.response?.data?.message ||
-          "Unable to load books. Please try again."
-        );
-        setBooks([]);
-      }
-
-      // Fetch borrowing history separately
-      try {
-        const borrowResponse = await axios.get(
-          `${API}/api/borrow/my-books`,
+        // Fetch dashboard stats
+        const statsResponse = await axios.get(
+          `${API_URL}/api/dashboard/stats`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           }
         );
+        setStats(statsResponse.data.stats || statsResponse.data);
 
+        // Fetch books for collection display
+        const bookResponse = await axios.get(`${API_URL}/books`);
+        const bookData = bookResponse.data;
+        setBooks(
+          Array.isArray(bookData)
+            ? bookData
+            : bookData.books || []
+        );
+
+        // Fetch borrowing history for activity
+        const borrowResponse = await axios.get(
+          `${API_URL}/api/borrow/my-books`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
         const borrowData = borrowResponse.data;
-
         setBorrowedBooks(
           Array.isArray(borrowData)
             ? borrowData
             : borrowData.borrowedBooks || []
         );
       } catch (err) {
-        console.error("Borrow history error:", err);
-        setBorrowedBooks([]);
+        console.error("Dashboard loading error:", err);
+        setError(
+          err.response?.data?.message ||
+          "Unable to load dashboard. Please try again."
+        );
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
     loadDashboard();
   }, [navigate]);
 
-  // Active borrowed books
+  // Active borrowed books (from borrows data)
   const activeBorrows = borrowedBooks.filter(
     (item) => item.status?.toLowerCase() === "borrowed"
   );
 
-  // Overdue books
+  // Overdue books (from borrows data)
   const overdueBooks = activeBorrows.filter(
     (item) =>
       item.dueDate &&
       new Date(item.dueDate) < new Date()
   );
 
-  // Total copies
-  const totalCopies = books.reduce(
-    (total, book) =>
-      total + (Number(book.quantity) || 0),
-    0
+  // Stats from backend (more accurate)
+  const totalCopies = stats?.totalCopies ?? books.reduce(
+    (total, book) => total + (Number(book.quantity) || 0), 0
   );
+  const totalBookTitles = stats?.totalBooks ?? books.length;
+  const currentlyBorrowed = stats?.currentlyBorrowedBooks ?? activeBorrows.length;
+  const overdueCount = stats?.overdueBooks ?? overdueBooks.length;
 
   // Search books
   const filteredBooks = books.filter((book) => {
@@ -143,12 +146,6 @@ function Dashboard() {
     item.title ||
     "Borrowed book";
 
-  const getBookAuthor = (item) =>
-    item.book?.author ||
-    item.bookId?.author ||
-    item.author ||
-    "Library collection";
-
   // Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -165,10 +162,14 @@ function Dashboard() {
       active: true,
     },
     { label: "Books", icon: BookOpen, path: "/books" },
-    { label: "Members", icon: Users, path: "/members" },
-    { label: "Borrow & Return", icon: Repeat, path: "/borrow" },
+    { label: "Borrow Book", icon: BookPlus, path: "/borrow-book" },
+    { label: "My Borrowed", icon: RotateCcw, path: "/my-borrowed-books" },
+    { label: "Reserve Book", icon: BookMarked, path: "/reserve-book" },
+    { label: "My Reservations", icon: BookOpen, path: "/my-reservations" },
     { label: "Fines", icon: Wallet, path: "/fines" },
     { label: "Reports", icon: ChartColumn, path: "/reports" },
+    { label: "Notifications", icon: Bell, path: "/notifications" },
+    { label: "Profile", icon: UserRound, path: "/profile" },
     { label: "Settings", icon: Settings, path: "/settings" },
   ];
 
@@ -181,21 +182,21 @@ function Dashboard() {
       color: "quick-purple",
     },
     {
-      label: "Manage Members",
-      icon: Users,
-      path: "/members",
+      label: "Borrow Book",
+      icon: BookPlus,
+      path: "/borrow-book",
       color: "quick-blue",
     },
     {
-      label: "Issue Book",
-      icon: BookPlus,
-      path: "/borrow",
+      label: "Reserve Book",
+      icon: BookMarked,
+      path: "/reserve-book",
       color: "quick-green",
     },
     {
-      label: "Return Book",
+      label: "My Books",
       icon: RotateCcw,
-      path: "/borrow",
+      path: "/my-borrowed-books",
       color: "quick-pink",
     },
     {
@@ -513,7 +514,7 @@ function Dashboard() {
 
                   <div>
                     <strong>
-                      {loading ? "—" : books.length}
+                      {loading ? "—" : totalBookTitles}
                     </strong>
                     <span>Book Titles</span>
                   </div>
@@ -526,7 +527,7 @@ function Dashboard() {
 
                   <div>
                     <strong>
-                      {loading ? "—" : activeBorrows.length}
+                      {loading ? "—" : currentlyBorrowed}
                     </strong>
                     <span>My Borrowed</span>
                   </div>
@@ -539,7 +540,7 @@ function Dashboard() {
 
                   <div>
                     <strong>
-                      {loading ? "—" : overdueBooks.length}
+                      {loading ? "—" : overdueCount}
                     </strong>
                     <span>My Overdue</span>
                   </div>
@@ -600,7 +601,7 @@ function Dashboard() {
               </div>
 
               <p>
-                “A library is a place where ideas grow and minds explore.”
+                "A library is a place where ideas grow and minds explore."
               </p>
 
               <span className="quote-decoration">✿</span>

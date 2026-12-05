@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const reservationSchema = new mongoose.Schema(
@@ -45,4 +44,5 @@ reservationSchema.index(
   }
 );
 
-module.exports = mongoose.model("Reservation", reservationSchema);
+module.exports =
+  mongoose.models.Reservation || mongoose.model("Reservation", reservationSchema);
