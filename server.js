@@ -45,7 +45,7 @@ app.use(express.json());
 // Authentication routes
 app.use("/api/auth", authRoutes);
 
-// Other API routes
+
 app.use("/api/borrow", borrowRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/fines", fineRoutes);
