@@ -1,10 +1,10 @@
-
 const express = require("express");
 const router = express.Router();
 
 const {
     createBook,
     getAllBooks,
+    getBookCategories,
     getBookById,
     updateBook,
     deleteBook
@@ -13,10 +13,9 @@ const {
 const authMiddleware = require("../middleware/authmiddleware");
 const authorizeRole = require("../middleware/authorizeRole");
 
-
 router.get("/", getAllBooks);
+router.get("/categories", getBookCategories);
 router.get("/:id", getBookById);
-
 
 router.post(
     "/",
@@ -40,4 +39,3 @@ router.delete(
 );
 
 module.exports = router;
-
