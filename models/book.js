@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const bookSchema = new mongoose.Schema(
@@ -21,6 +20,18 @@ const bookSchema = new mongoose.Schema(
             trim: true
         },
 
+        isbn: {
+            type: String,
+            trim: true,
+            default: ""
+        },
+
+        description: {
+            type: String,
+            trim: true,
+            default: ""
+        },
+
         publishedYear: {
             type: Number,
             min: 0
@@ -29,6 +40,12 @@ const bookSchema = new mongoose.Schema(
         quantity: {
             type: Number,
             required: true,
+            min: 0,
+            default: 1
+        },
+
+        totalCopies: {
+            type: Number,
             min: 0,
             default: 1
         },
@@ -45,4 +62,4 @@ const bookSchema = new mongoose.Schema(
 );
 
 module.exports =
-    mongoose.models.Book || mongoose.model("Books", bookSchema);
+    mongoose.models.Book || mongoose.model("Book", bookSchema);
