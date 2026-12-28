@@ -3,10 +3,14 @@ const router = express.Router();
 
 const {
     registerUser,
-    loginUser
+    loginUser,
+    updateProfile
 } = require("../controllers/authController");
+
+const authMiddleware = require("../middleware/authmiddleware");
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
+router.put("/profile", authMiddleware, updateProfile);
 
 module.exports = router;
