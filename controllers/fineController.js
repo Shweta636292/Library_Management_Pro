@@ -1,11 +1,25 @@
-
+const mongoose = require("mongoose");
 const Fine = require("../models/fine");
 const Borrow = require("../models/borrow");
 
-// Pay a fine
+const borrowPopulate = {
+    path: "borrow",
+    populate: {
+        path: "book",
+        select: "title author category coverImage isbn"
+    }
+};
+
+// Pay a fine (librarian only)
 const payFine = async (req, res) => {
     try {
         const { fineId } = req.params;
+
+        if (!mongoose.isValidObjectId(fineId)) {
+            return res.status(400).json({
+                message: "Invalid fine ID"
+            });
+        }
 
         const fine = await Fine.findById(fineId);
 
@@ -38,21 +52,18 @@ const payFine = async (req, res) => {
     }
 };
 
-// Generate fines for overdue books
+// Generate fines for overdue books (librarian only)
 const generateFines = async (req, res) => {
     try {
         const overdueRecords = await Borrow.find({
             status: "borrowed",
             dueDate: { $lt: new Date() }
         });
-        console.log("Overdue records found:", overdueRecords.length);
-
 
         let generatedCount = 0;
 
         for (const borrow of overdueRecords) {
-            const difference =
-                new Date() - new Date(borrow.dueDate);
+            const difference = new Date() - new Date(borrow.dueDate);
 
             const overdueDays = Math.max(
                 0,
@@ -61,20 +72,15 @@ const generateFines = async (req, res) => {
 
             const amount = overdueDays * 5;
 
-            if (amount <= 0) {
-                continue;
-            }
+            if (amount <= 0) continue;
 
-            const existingFine = await Fine.findOne({
-                borrow: borrow._id
-            });
+            const existingFine = await Fine.findOne({ borrow: borrow._id });
 
             if (existingFine) {
                 if (existingFine.status === "unpaid") {
                     existingFine.amount = amount;
                     await existingFine.save();
                 }
-
                 continue;
             }
 
@@ -100,12 +106,13 @@ const generateFines = async (req, res) => {
     }
 };
 
-// Get all fines
+// Get all fines (librarian only)
 const getAllFines = async (req, res) => {
     try {
         const fines = await Fine.find()
             .populate("user", "name email")
-            .populate("borrow");
+            .populate(borrowPopulate)
+            .sort({ createdAt: -1 });
 
         res.status(200).json({
             count: fines.length,
@@ -119,14 +126,13 @@ const getAllFines = async (req, res) => {
     }
 };
 
-// Get all unpaid fines
+// Get all unpaid fines (librarian only)
 const getUnpaidFines = async (req, res) => {
     try {
-        const fines = await Fine.find({
-            status: "unpaid"
-        })
+        const fines = await Fine.find({ status: "unpaid" })
             .populate("user", "name email")
-            .populate("borrow");
+            .populate(borrowPopulate)
+            .sort({ createdAt: -1 });
 
         const totalUnpaidAmount = fines.reduce(
             (total, fine) => total + fine.amount,
@@ -152,11 +158,11 @@ const getMyFines = async (req, res) => {
         const userId = req.user.userId;
 
         const fines = await Fine.find({ user: userId })
-            .populate("borrow")
+            .populate(borrowPopulate)
             .sort({ createdAt: -1 });
 
-        const unpaidFines = fines.filter(f => f.status === "unpaid");
-        const paidFines = fines.filter(f => f.status === "paid");
+        const unpaidFines = fines.filter((f) => f.status === "unpaid");
+        const paidFines = fines.filter((f) => f.status === "paid");
 
         const totalUnpaidAmount = unpaidFines.reduce(
             (total, fine) => total + fine.amount,
