@@ -1,6 +1,7 @@
-
+const mongoose = require("mongoose");
 const Book = require("../models/book");
 const Borrow = require("../models/borrow");
+const Reservation = require("../models/reservation");
 
 // Calculate fine for late returns
 const calculateFine = (dueDate, checkDate) => {
@@ -20,19 +21,16 @@ const calculateFine = (dueDate, checkDate) => {
 };
 
 // Borrow a book
-
 const borrowBook = async (req, res) => {
     try {
         const { bookId } = req.body;
 
-        // Validate book ID
-        if (!bookId) {
+        if (!bookId || !mongoose.isValidObjectId(bookId)) {
             return res.status(400).json({
-                message: "Book ID is required"
+                message: "A valid Book ID is required"
             });
         }
 
-        // Check whether book exists
         const existingBook = await Book.findById(bookId);
 
         if (!existingBook) {
@@ -41,7 +39,6 @@ const borrowBook = async (req, res) => {
             });
         }
 
-        // Prevent duplicate active borrowing
         const existingBorrow = await Borrow.findOne({
             book: bookId,
             borrower: req.user.userId,
@@ -84,9 +81,26 @@ const borrowBook = async (req, res) => {
             dueDate
         });
 
+        // If the user had a ready reservation for this book, mark it completed
+        await Reservation.findOneAndUpdate(
+            {
+                user: req.user.userId,
+                book: book._id,
+                status: "Ready for Pickup"
+            },
+            {
+                $set: { status: "Completed" }
+            }
+        );
+
+        const populatedBorrow = await Borrow.findById(borrow._id).populate(
+            "book",
+            "title author category coverImage publishedYear isbn"
+        );
+
         res.status(201).json({
             message: "Book borrowed successfully",
-            borrow
+            borrow: populatedBorrow
         });
 
     } catch (error) {
@@ -101,6 +115,12 @@ const returnBook = async (req, res) => {
     try {
         const { borrowId } = req.params;
 
+        if (!mongoose.isValidObjectId(borrowId)) {
+            return res.status(400).json({
+                message: "Invalid borrow record ID"
+            });
+        }
+
         const borrow = await Borrow.findById(borrowId);
 
         if (!borrow) {
@@ -109,7 +129,7 @@ const returnBook = async (req, res) => {
             });
         }
 
-        if (borrow.borrower.toString() !== req.user.userId) {
+        if (borrow.borrower.toString() !== req.user.userId && req.user.role !== "librarian") {
             return res.status(403).json({
                 message: "You cannot return someone else's book"
             });
@@ -132,14 +152,28 @@ const returnBook = async (req, res) => {
         borrow.status = "returned";
         borrow.returnDate = new Date();
 
-        book.quantity += 1;
+        const maxCopies = typeof book.totalCopies === "number" && book.totalCopies > 0
+            ? book.totalCopies
+            : book.quantity + 1;
+        book.quantity = Math.min(maxCopies, book.quantity + 1);
 
         await borrow.save();
         await book.save();
 
+        // Notify earliest pending reservation that a copy is ready
+        await Reservation.findOneAndUpdate(
+            { book: book._id, status: "Pending" },
+            { $set: { status: "Ready for Pickup", readyAt: new Date() } },
+            { sort: { reservedAt: 1 } }
+        );
+
+        const { overdueDays, fine } = calculateFine(borrow.dueDate, borrow.returnDate);
+
         res.status(200).json({
             message: "Book returned successfully",
-            borrow
+            borrow,
+            overdueDays,
+            fine
         });
 
     } catch (error) {
@@ -154,7 +188,9 @@ const getMyBorrowedBooks = async (req, res) => {
     try {
         const borrowedBooks = await Borrow.find({
             borrower: req.user.userId
-        }).populate("book", "title author");
+        })
+            .populate("book", "title author category coverImage publishedYear isbn")
+            .sort({ borrowDate: -1 });
 
         const booksWithFine = borrowedBooks.map((borrow) => {
             const checkDate = borrow.returnDate || new Date();
